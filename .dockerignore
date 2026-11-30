@@ -1,0 +1,10 @@
+.git
+.env*
+node_modules
+submission
+tests
+
+.models
+.site-stage
+dist
+.openai
