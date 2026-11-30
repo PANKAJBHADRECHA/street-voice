@@ -3,7 +3,7 @@ import { createReadStream } from 'node:fs';
 import { stat } from 'node:fs/promises';
 import { extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { localSpeechEnabled, transcribe } from './local-speech.mjs';
+import { localSpeechAvailable, localSpeechStatus, transcribe } from './local-speech.mjs';
 
 const root = fileURLToPath(new URL('./public/', import.meta.url));
 const types = {
@@ -32,7 +32,7 @@ createServer(async (request, response) => {
   const path = url.pathname;
   if (path === '/voice-config.json') {
     response.writeHead(200, { 'Content-Type': types['.json'] });
-    response.end(request.method === 'HEAD' ? undefined : JSON.stringify({ localSpeech: localSpeechEnabled }));
+    response.end(request.method === 'HEAD' ? undefined : JSON.stringify({ localSpeech: localSpeechAvailable(request.headers.host) }));
     return;
   }
   if (path === '/healthz') {
@@ -54,4 +54,5 @@ createServer(async (request, response) => {
   }
 }).listen(Number(process.env.PORT || 3000), process.env.HOST || '127.0.0.1', function () {
   console.log(`Street Voice is listening on http://${this.address().address}:${this.address().port}`);
+  console.log(localSpeechStatus());
 });
