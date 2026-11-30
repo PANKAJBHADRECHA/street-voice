@@ -26,11 +26,22 @@ export function captureLocal(language, callbacks) {
       const data = await response.json();
       if (!response.ok) throw new Error(data.error);
       const text = data.text || '';
-      const languageMismatch = /[\p{Script=Arabic}\p{Script=Cyrillic}]/u.test(text);
-      callbacks.result(text, text.length < 2 || /^\[.*\]$/.test(text) || languageMismatch, speechEnd || performance.now());
+      if (!abort.signal.aborted) {
+        const unsupportedScript = /[\p{Script=Tamil}\p{Script=Telugu}\p{Script=Malayalam}]/u.test(text)
+          && !/\p{Script=Kannada}/u.test(text);
+        callbacks.result(text, !text || /^\[.*\]$/.test(text) || unsupportedScript, speechEnd || performance.now());
+      }
     } catch (error) {
       if (!abort.signal.aborted) callbacks.error(error.message || 'Local recognition stopped. Try again.');
     }
+  }
+
+  function finish(end = performance.now()) {
+    if (recorder?.state !== 'recording') return;
+    speechEnd = end;
+    clearInterval(sampleTimer);
+    clearTimeout(deadline);
+    recorder.stop();
   }
 
   async function start() {
@@ -57,17 +68,13 @@ export function captureLocal(language, callbacks) {
         analyser.getFloatTimeDomainData(sample);
         const rms = Math.sqrt(sample.reduce((sum, level) => sum + level * level, 0) / sample.length);
         const now = performance.now();
-        if (rms > 0.018) {
+        if (rms > 0.01) {
           activeSince ??= now;
           if (now - activeSince >= 65) lastSpeech = now;
         } else {
           activeSince = undefined;
         }
-        if (lastSpeech && now - lastSpeech > 1_000 && recorder.state === 'recording') {
-          speechEnd = lastSpeech;
-          clearInterval(sampleTimer);
-          recorder.stop();
-        }
+        if (lastSpeech && now - lastSpeech > 1_000) finish(lastSpeech);
       }, 40);
       deadline = setTimeout(() => {
         if (recorder.state !== 'recording') return;
@@ -75,8 +82,7 @@ export function captureLocal(language, callbacks) {
           callbacks.error('I didn’t hear speech. Try the mic again or dictate with Wispr Flow.');
           return;
         }
-        speechEnd = lastSpeech || performance.now();
-        recorder.stop();
+        finish(lastSpeech);
       }, 15_000);
     } catch {
       closeInput();
@@ -85,9 +91,12 @@ export function captureLocal(language, callbacks) {
   }
 
   start();
-  return () => {
-    abort.abort();
-    if (recorder?.state === 'recording') recorder.stop();
-    closeInput();
+  return {
+    finish,
+    cancel() {
+      abort.abort();
+      if (recorder?.state === 'recording') recorder.stop();
+      closeInput();
+    },
   };
 }

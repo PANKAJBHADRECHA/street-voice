@@ -29,6 +29,8 @@ nav { display: flex; align-items: center; gap: 10px; }
 .nav-button, .text-button { border: 0; background: none; color: var(--green); font-size: .9rem; font-weight: 700; min-height: 38px; }
 .nav-button { padding: 6px 12px; border-radius: 8px; }
 .nav-button:hover { background: var(--light); }
+.profile-button { display: inline-flex; align-items: center; gap: 5px; }
+#profileName { max-width: 8rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #reportCount { margin-inline-start: 3px; padding: 2px 6px; border-radius: 12px; background: var(--light); }
 .text-button { padding: 0; text-align: start; }
 .text-button:hover { text-decoration: underline; text-underline-offset: 3px; }
@@ -76,6 +78,7 @@ select { appearance: none; padding: 8px 30px 8px 10px; border: 1px solid var(--l
 .turn-form { display: flex; gap: 8px; }
 .turn-form input { flex: 1; min-width: 0; padding: 11px 12px; border: 1px solid var(--line); border-radius: 10px; color: var(--ink); background: #fbfdfb; }
 .turn-form input::placeholder { color: #58675e; }
+.flow-input { margin-top: 2px; min-height: 32px; font-size: .82rem; }
 .send, .save { border: 0; background: var(--green); color: white; border-radius: 9px; padding: 10px 17px; font-weight: 700; }
 .send:hover, .save:hover { background: var(--dark); }
 .side { display: grid; gap: 15px; }
@@ -97,8 +100,19 @@ dialog::backdrop { background: #14281988; }
 .dialog-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
 .dialog-head h2 { margin: 0; font-size: 1.35rem; }
 dialog > p { color: var(--muted); }
+.memory-dialog { width: min(660px, calc(100% - 28px)); }
+.memory-dialog h3 { font-size: 1rem; margin: 18px 0 7px; }
+#memoryCurrent { margin: 0; padding-inline-start: 21px; overflow-wrap: anywhere; }
+#memoryCurrent li { margin-bottom: 4px; }
+#memoryJournal details { border-top: 1px solid var(--line); padding: 10px 0; overflow-wrap: anywhere; }
+#memoryJournal summary { cursor: pointer; font-weight: 650; }
+#memoryJournal p { color: var(--muted); margin: 7px 0; }
+.memory-dialog li button, #memoryJournal button { min-height: 24px; margin-inline-end: 10px; }
 .setting { display: flex; justify-content: space-between; align-items: center; gap: 14px; padding: 12px 0; border-top: 1px solid var(--line); }
 .setting input { accent-color: var(--green); width: 18px; height: 18px; }
+.profile-form { display: grid; gap: 6px; margin-top: 15px; }
+.profile-form label { font-size: .9rem; color: var(--muted); }
+.profile-form select { flex: 1; min-width: 0; }
 .report-item { padding: 10px 0; border-top: 1px solid var(--line); }
 .report-item p { margin: 5px 0 0; overflow-wrap: anywhere; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
@@ -112,8 +126,12 @@ dialog > p { color: var(--muted); }
   .conversation-top { padding: 12px 12px; }
   .transcript { padding-inline: 12px; }
   .nav-button { padding: 4px 5px; }
+  #profileName { max-width: 3.4rem; }
   nav { gap: 2px; }
   .brand { gap: 6px; font-size: 1.06rem; }
   .brand-icon { width: 28px; height: 28px; }
+}
+@media (max-width: 380px) {
+  #profileName { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }

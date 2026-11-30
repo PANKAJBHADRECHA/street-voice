@@ -68,6 +68,7 @@ export function speak(reply, pace, callbacks) {
     return;
   }
   utterance.rate = pace === 'slow' ? 0.77 : 1;
+  utterance.pitch = { friendly: 1.06, calm: 0.95, formal: 0.98, firm: 0.92 }[reply.tone] || 1;
   utterance.onstart = callbacks.start;
   utterance.onend = callbacks.end;
   utterance.onerror = () => callbacks.unavailable('Couldn’t play that reply. You can read it or try Play last reply.');

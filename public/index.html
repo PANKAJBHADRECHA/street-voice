@@ -14,6 +14,7 @@
     <div class="topbar-inner">
       <a class="brand" href="/" aria-label="Street Voice home"><span class="brand-icon" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>Street Voice</a>
       <nav aria-label="Report and voice controls">
+        <button class="nav-button profile-button" type="button" id="openProfile">Profile <span id="profileName">Guest</span></button>
         <button class="nav-button" type="button" id="openReports">My reports <span id="reportCount" hidden></span></button>
         <button class="nav-button" type="button" id="openSettings">Preferences</button>
       </nav>
@@ -42,9 +43,10 @@
           <p id="interim" class="interim" hidden></p>
           <form id="turnForm" class="turn-form">
             <label for="turnText" class="visually-hidden">Type a reply or dictate with Wispr Flow</label>
-            <input id="turnText" type="text" placeholder="Type or dictate a reply" maxlength="280" autocomplete="off" spellcheck="false">
+            <input id="turnText" type="text" dir="auto" placeholder="Type or dictate a reply" maxlength="280" autocomplete="off" spellcheck="false">
             <button type="submit" class="send">Send</button>
           </form>
+          <button type="button" id="flowInput" class="text-button flow-input">Dictate with Wispr Flow</button>
         </div>
       </section>
       <aside class="side" aria-label="Current report">
@@ -60,7 +62,7 @@
           <button type="button" id="restart" class="text-button" hidden>Start another report</button>
         </section>
         <section class="card adaptation">
-          <div class="section-head"><h2>Adaptation</h2></div>
+          <div class="section-head"><h2>Adaptation</h2><button class="text-button" type="button" id="openMemory">View memory</button></div>
           <p id="adaptation" aria-live="polite">Replies will follow your language and speaking preferences.</p>
           <div class="measure" id="measure" hidden><span id="responseTime"></span><span id="corrections"></span></div>
         </section>
@@ -71,15 +73,37 @@
   <dialog id="settings">
     <form method="dialog" class="dialog-head"><h2>Voice preferences</h2><button class="text-button" type="submit" aria-label="Close preferences">Close</button></form>
     <p>Choose how the assistant talks with you.</p>
+    <label class="setting">Reply tone <select id="tone"><option value="auto">Adaptive</option><option value="friendly">Friendly</option><option value="formal">Formal</option><option value="calm">Calm</option><option value="firm">Firm</option></select></label>
     <label class="setting">Reply detail <select id="style"><option value="guided">Step by step</option><option value="brief">Brief</option></select></label>
     <label class="setting">Speaking pace <select id="pace"><option value="normal">Normal</option><option value="slow">Slow</option></select></label>
     <label class="setting">Spoken replies <input id="sound" type="checkbox"></label>
     <label class="setting">Remember preferences on this device <input id="remember" type="checkbox"></label>
     <button type="button" class="text-button" id="resetSettings">Reset preferences</button>
   </dialog>
+  <dialog id="profiles">
+    <form method="dialog" class="dialog-head"><h2>Profiles</h2><button class="text-button" type="submit" aria-label="Close profiles">Close</button></form>
+    <p>Choose who’s speaking. Drafts and preferences are kept per profile in this browser.</p>
+    <form id="switchProfile" class="profile-form">
+      <label for="profileList">Profile</label>
+      <div class="turn-form"><select id="profileList"></select><button class="send" type="submit">Switch</button></div>
+    </form>
+    <form id="addProfile" class="profile-form">
+      <label for="newProfileName">Name</label>
+      <div class="turn-form"><input id="newProfileName" maxlength="40" placeholder="Enter your name" autocomplete="off" required><button class="send" type="submit">Use name</button></div>
+      <p id="profileError" class="help-text" role="status" hidden></p>
+    </form>
+  </dialog>
   <dialog id="reports">
     <form method="dialog" class="dialog-head"><h2>My reports</h2><button class="text-button" type="submit" aria-label="Close saved reports">Close</button></form>
     <p>Demo reports saved on this device.</p><div id="reportList" class="report-list"></div>
+  </dialog>
+  <dialog id="memory" class="memory-dialog">
+    <form method="dialog" class="dialog-head"><h2>Conversation memory</h2><button class="text-button" type="submit" aria-label="Close memory">Close</button></form>
+    <h3>Current facts, decisions and preferences</h3>
+    <ul id="memoryCurrent"></ul>
+    <h3>Turn journal</h3>
+    <div id="memoryJournal"></div>
+    <button class="text-button" type="button" id="memoryOlder" hidden>Show earlier turns</button>
   </dialog>
   <noscript><p class="no-script">Turn on JavaScript to use the conversation and save a demo report.</p></noscript>
 </body>
