@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f2f5ee">
+  <meta name="description" content="A Kannada and English voice prototype for reporting potholes in Bengaluru.">
+  <title>Street Voice | Bengaluru pothole reporting</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/app.mjs" type="module"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="/" aria-label="Street Voice home"><span class="brand-icon" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>Street Voice</a>
+      <nav aria-label="Report and voice controls">
+        <button class="nav-button" type="button" id="openReports">My reports <span id="reportCount" hidden></span></button>
+        <button class="nav-button" type="button" id="openSettings">Preferences</button>
+      </nav>
+    </div>
+  </header>
+  <main>
+    <div class="intro">
+      <p class="location"><span class="pin" aria-hidden="true"></span>BENGALURU · CIVIC SERVICES</p>
+      <h1>Report a pothole.</h1>
+      <p>Say where you saw it in Kannada, English, or a mix of both. Review the location before saving your demo report.</p>
+    </div>
+    <div class="grid">
+      <section class="conversation" aria-label="Voice conversation">
+        <div class="conversation-top">
+          <div class="status" id="status" role="status"><span class="dot" aria-hidden="true"></span><span id="statusText">Ready to listen</span></div>
+          <div class="select-wrap"><label for="voiceLanguage" class="visually-hidden">Conversation language</label><select id="voiceLanguage"><option value="auto">Auto · Kannada / English</option><option value="kn">ಕನ್ನಡ / Kannada</option><option value="en">English</option></select></div>
+        </div>
+        <div class="voice-tools" id="voiceTools" data-mode="idle">
+          <div class="voice-rings"><button type="button" id="mic" class="mic" aria-label="Start listening"><span class="mic-glyph" aria-hidden="true"></span></button></div>
+          <p id="micHint">Tap to speak</p>
+          <p class="help-text" id="voiceHelp">Use the mic, or dictate with Wispr Flow in the text field.</p>
+        </div>
+        <div class="transcript">
+          <div class="section-head"><h2>Conversation</h2><button type="button" class="text-button" id="play">Play last reply</button></div>
+          <div id="messages" class="messages" role="log" aria-live="polite" aria-relevant="additions text"></div>
+          <p id="interim" class="interim" hidden></p>
+          <form id="turnForm" class="turn-form">
+            <label for="turnText" class="visually-hidden">Type a reply or dictate with Wispr Flow</label>
+            <input id="turnText" type="text" placeholder="Type or dictate a reply" maxlength="280" autocomplete="off" spellcheck="false">
+            <button type="submit" class="send">Send</button>
+          </form>
+        </div>
+      </section>
+      <aside class="side" aria-label="Current report">
+        <section class="draft card">
+          <div class="section-head"><h2>Report draft</h2><span id="draftStatus" class="draft-state">In progress</span></div>
+          <dl class="report-fields">
+            <div><dt>Issue</dt><dd id="issue">Awaiting description</dd></div>
+            <div><dt>Area</dt><dd id="area">Awaiting area</dd></div>
+            <div><dt>Road or landmark</dt><dd id="landmark">Awaiting location</dd></div>
+          </dl>
+          <p id="draftHelp" class="help-text">Location details appear here as you speak.</p>
+          <button type="button" id="save" class="save" hidden>Save demo report</button>
+          <button type="button" id="restart" class="text-button" hidden>Start another report</button>
+        </section>
+        <section class="card adaptation">
+          <div class="section-head"><h2>Adaptation</h2></div>
+          <p id="adaptation" aria-live="polite">Replies will follow your language and speaking preferences.</p>
+          <div class="measure" id="measure" hidden><span id="responseTime"></span><span id="corrections"></span></div>
+        </section>
+        <div class="sample"><button type="button" id="sample" class="text-button">Try a sample report</button><p>Reports stay in this browser for the demo.</p></div>
+      </aside>
+    </div>
+  </main>
+  <dialog id="settings">
+    <form method="dialog" class="dialog-head"><h2>Voice preferences</h2><button class="text-button" type="submit" aria-label="Close preferences">Close</button></form>
+    <p>Choose how the assistant talks with you.</p>
+    <label class="setting">Reply detail <select id="style"><option value="guided">Step by step</option><option value="brief">Brief</option></select></label>
+    <label class="setting">Speaking pace <select id="pace"><option value="normal">Normal</option><option value="slow">Slow</option></select></label>
+    <label class="setting">Spoken replies <input id="sound" type="checkbox"></label>
+    <label class="setting">Remember preferences on this device <input id="remember" type="checkbox"></label>
+    <button type="button" class="text-button" id="resetSettings">Reset preferences</button>
+  </dialog>
+  <dialog id="reports">
+    <form method="dialog" class="dialog-head"><h2>My reports</h2><button class="text-button" type="submit" aria-label="Close saved reports">Close</button></form>
+    <p>Demo reports saved on this device.</p><div id="reportList" class="report-list"></div>
+  </dialog>
+  <noscript><p class="no-script">Turn on JavaScript to use the conversation and save a demo report.</p></noscript>
+</body>
+</html>
