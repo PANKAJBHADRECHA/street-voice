@@ -1,0 +1,12 @@
+.env
+.env.*
+!.env.example
+.DS_Store
+node_modules/
+.openai/
+submission/*.mp4
+submission/*.zip
+
+.models/
+.site-stage/
+dist/
