@@ -14,7 +14,7 @@
     <div class="topbar-inner">
       <a class="brand" href="/" aria-label="Street Voice home"><span class="brand-icon" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>Street Voice</a>
       <nav aria-label="Report and voice controls">
-        <button class="nav-button profile-button" type="button" id="openProfile">Profile <span id="profileName">Guest</span></button>
+        <button class="nav-button profile-button" type="button" id="openProfile">Profile <span id="profileName">User 1</span></button>
         <button class="nav-button" type="button" id="openReports">My reports <span id="reportCount" hidden></span></button>
         <button class="nav-button" type="button" id="openSettings">Preferences</button>
       </nav>
@@ -29,18 +29,17 @@
     <div class="grid">
       <section class="conversation" aria-label="Voice conversation">
         <div class="conversation-top">
-          <div class="status" id="status" role="status"><span class="dot" aria-hidden="true"></span><span id="statusText">Ready to listen</span></div>
+          <div class="status" id="status" role="status"><span class="dot" aria-hidden="true"></span><span id="statusText">Voice setup</span></div>
           <div class="select-wrap"><label for="voiceLanguage" class="visually-hidden">Conversation language</label><select id="voiceLanguage"><option value="auto">Auto · Kannada / English</option><option value="kn">ಕನ್ನಡ / Kannada</option><option value="en">English</option></select></div>
         </div>
         <div class="voice-tools" id="voiceTools" data-mode="idle">
-          <div class="voice-rings"><button type="button" id="mic" class="mic" aria-label="Start listening"><span class="mic-glyph" aria-hidden="true"></span></button></div>
-          <p id="micHint">Tap to speak</p>
-          <p class="help-text" id="voiceHelp">Use the mic, or dictate with Wispr Flow in the text field.</p>
+          <div class="voice-rings"><button type="button" id="mic" class="mic" aria-label="Start live voice" aria-pressed="false"><span class="mic-glyph" aria-hidden="true"></span></button></div>
+          <p id="micHint">Start live voice</p>
+          <p class="help-text" id="voiceHelp" role="status">Checking OpenAI Realtime…</p>
         </div>
         <div class="transcript">
-          <div class="section-head"><h2>Conversation</h2><button type="button" class="text-button" id="play">Play last reply</button></div>
+          <div class="section-head"><h2>Conversation</h2><button type="button" class="text-button" id="play" disabled>Play last reply</button></div>
           <div id="messages" class="messages" role="log" aria-live="polite" aria-relevant="additions text"></div>
-          <p id="interim" class="interim" hidden></p>
           <form id="turnForm" class="turn-form">
             <label for="turnText" class="visually-hidden">Type a reply or dictate with Wispr Flow</label>
             <input id="turnText" type="text" dir="auto" placeholder="Type or dictate a reply" maxlength="280" autocomplete="off" spellcheck="false">
@@ -87,11 +86,17 @@
       <label for="profileList">Profile</label>
       <div class="turn-form"><select id="profileList"></select><button class="send" type="submit">Switch</button></div>
     </form>
+    <button type="button" class="text-button" id="newSpeaker">New speaker</button>
     <form id="addProfile" class="profile-form">
       <label for="newProfileName">Name</label>
       <div class="turn-form"><input id="newProfileName" maxlength="40" placeholder="Enter your name" autocomplete="off" required><button class="send" type="submit">Use name</button></div>
       <p id="profileError" class="help-text" role="status" hidden></p>
     </form>
+    <section class="profile-form" id="speakerControls" hidden aria-label="Voice profile matching">
+      <div><button type="button" class="text-button" id="enrollVoice">Enroll my voice</button><button type="button" class="text-button" id="findVoice">Find profile by voice</button><button type="button" class="text-button" id="forgetVoice" hidden>Remove voice sample</button></div>
+      <p class="help-text" id="speakerStatus" role="status">Record a short sample to enroll or find a profile on this Mac.</p>
+      <button type="button" class="text-button" id="confirmVoice" hidden>Use suggested profile</button>
+    </section>
   </dialog>
   <dialog id="reports">
     <form method="dialog" class="dialog-head"><h2>My reports</h2><button class="text-button" type="submit" aria-label="Close saved reports">Close</button></form>

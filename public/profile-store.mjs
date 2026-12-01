@@ -1,4 +1,4 @@
-import { defaults, locationHistory, newConversation } from './conversation.mjs';
+import { defaults, isSaveConfirmation, locationHistory, newConversation, transcriptionTerms } from './conversation.mjs';
 import { readMemory } from './memory.mjs';
 
 export const guest = { id: 'guest', name: '' };
@@ -24,13 +24,22 @@ export function cleanName(value) {
 }
 
 export function parseIntroduction(text) {
-  const introduction = text.match(/^(?:(?:(?:hi|h[ae]y|hello)[, ]+)?my name is|(?:hi|h[ae]y|hello)[, ]+i(?:['’]m|\s+(?:m|am))|you can call me|ನನ್ನ ಹೆಸರು|nanna hesaru)\s+(.+)$/iu)?.[1];
+  const introduction = text.match(/^(?:(?:(?:hi|h[ae]y|hello)[, ]+)?my name is|(?:hi|h[ae]y|hello)[, ]+i(?:['’]m|\s+(?:m|am))|(?:you can )?call me|ನನ್ನ ಹೆಸರು|nanna hesaru)\s+(.+)$/iu)?.[1];
   if (!introduction) return null;
   const boundary = /[.!।]\s+|,\s+(?=(?:i|we|there|it|a pothole)\b)|\s+and\s+(?=(?:i|we|there|it)\b)|\s+(?=(?:(?:i|we)\s+(?:found|saw|spotted|noticed|have|want|need)|there (?:is|was|are))\b)/iu.exec(introduction);
   const name = cleanName((boundary ? introduction.slice(0, boundary.index) : introduction).replace(/[.!‌,।]+$/u, ''));
   if (!name || /^(?:ಏನು|ಯಾವುದು|what|unknown)$/iu.test(name)) return null;
+  if (/^(?:hi|h[ae]y|hello)[, ]+i(?:['’]m|\s+(?:m|am))\s/iu.test(text) && !parseNameAnswer(name)) return null;
   const remainder = boundary ? introduction.slice(boundary.index + boundary[0].length).trim() : '';
   return { name, remainder };
+}
+
+export function parseNameAnswer(text) {
+  const candidate = text.trim().replace(/[.!।]+$/u, '').replace(/^(?:i['’]m|i am|it['’]s|this is)\s+/iu, '');
+  if (isSaveConfirmation(text) || transcriptionTerms.some(term => term.toLowerCase() === candidate.toLowerCase())
+    || /^(?:a|an|the|at|by|in|near|my|your|this|that|i|we|it|what|why|whose|who)\b|\b(?:yes|no|okay|sure|thanks|help|skip|fine|great|please|later|continue|anonymous|again|hello|pothole|report|area|road|station|library|confused|worried|frustrated|happy|tired|nervous|cyclist|commuter|resident)\b/iu.test(candidate)) return '';
+  const name = cleanName(candidate);
+  return name && name.split(' ').length <= 3 ? name : '';
 }
 
 function safeText(value, limit) {
@@ -79,6 +88,7 @@ function safeConversation(snapshot) {
       text: safeText(snapshot.lastReply.text, 1000),
       language: snapshot.lastReply.language === 'kn' ? 'kn' : 'en',
       tone: safeText(snapshot.lastReply.tone, 15),
+      toneSource: safeText(snapshot.lastReply.toneSource, 20),
     } : null,
     savedReportId: safeText(snapshot.savedReportId, 30),
     memory: readMemory(snapshot.memory),
@@ -110,7 +120,8 @@ export function createProfileStore(storage, generateId = () => crypto.randomUUID
   function profiles() {
     const entries = read(directoryKey, []);
     if (!Array.isArray(entries)) return [];
-    return entries.filter(item => validProfileId.test(item?.id || '') && item.id !== guest.id && cleanName(item.name));
+    return entries.filter(item => validProfileId.test(item?.id || '') && typeof item.name === 'string'
+      && (cleanName(item.name) || (item.name === '' && Number.isSafeInteger(item.number) && item.number > 0)));
   }
 
   function profile(id) {
@@ -126,10 +137,44 @@ export function createProfileStore(storage, generateId = () => crypto.randomUUID
     return safeReports(snapshot?.reports ?? read(key('reports', id), []));
   }
 
+  function addUnnamed(entries, id = generateId()) {
+    const number = entries.reduce((max, item) => Math.max(max, Number.isSafeInteger(item.number) ? item.number : 0), 0) + 1;
+    const next = { id, name: '', number };
+    write(directoryKey, [...entries, next]);
+    return next;
+  }
+
   return {
     profiles,
     profile,
-    named: name => profiles().find(item => item.name.toLowerCase() === cleanName(name).toLowerCase()),
+    named(name) {
+      const normalized = cleanName(name).toLowerCase();
+      return normalized ? profiles().find(item => item.name.toLowerCase() === normalized) : undefined;
+    },
+    resumeProfile(id) {
+      const entries = profiles();
+      const existing = entries.find(item => item.id === id);
+      if (existing) return existing;
+      const legacy = entries.find(item => item.id === guest.id);
+      const hasLegacy = ['conversation', 'preferences', 'reports'].some(kind => read(key(kind, guest.id), null) !== null);
+      if (!legacy && (id === guest.id || hasLegacy)) {
+        const adopted = addUnnamed(entries, guest.id);
+        if (id === guest.id || !entries.length) return adopted;
+        return addUnnamed([...entries, adopted]);
+      }
+      return addUnnamed(entries);
+    },
+    createUnnamed: () => addUnnamed(profiles()),
+    nameUnnamed(id, name) {
+      const normalized = cleanName(name);
+      const entries = profiles();
+      const current = entries.find(item => item.id === id);
+      if (!normalized || !current || current.name
+        || entries.some(item => item.name.toLowerCase() === normalized.toLowerCase())) return null;
+      const named = { ...current, name: normalized };
+      write(directoryKey, entries.map(item => item.id === id ? named : item));
+      return named;
+    },
     active: () => profile(read(activeKey, guest.id)),
     select: id => write(activeKey, profile(id).id),
     findOrCreate(name) {
@@ -144,7 +189,7 @@ export function createProfileStore(storage, generateId = () => crypto.randomUUID
     },
     preferences(id) {
       const saved = read(key('preferences', id), null);
-      const preferences = { ...defaults, remember: id !== guest.id };
+      const preferences = { ...defaults, remember: id !== guest.id || profile(id) !== guest };
       for (const [field, allowed] of Object.entries(settingValues)) {
         if (allowed.includes(saved?.[field])) preferences[field] = saved[field];
       }

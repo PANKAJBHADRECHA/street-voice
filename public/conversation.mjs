@@ -15,6 +15,8 @@ const places = new Map([
   ['Electronic City', /electronic\s*city|ಎಲೆಕ್ಟ್ರಾನಿಕ್\s*ಸಿಟಿ/i],
 ]);
 
+export const transcriptionTerms = ['Bengaluru', 'pothole', ...places.keys()];
+
 const kannada = /[\u0c80-\u0cff]|\b(?:alli|hattira|hatra|ide|illa|beda|beku|raste|gundi|maadi|maḍi|kodi|haudu|sari|hel[ui]|kannu|kannadadalli|hesaru|namma|nanna)\b/i;
 const pothole = /\b(?:p[ao]t\s*h{1,2}ole?s?|gundi(?:galu)?|hole(?:s)? (?:in|on) the road)\b|\b(?:road|raste)(?:[ -]?alli)?\s+(?:hole|gundi)|ಗುಂಡಿ|ಕುಳಿ|ಪ[ಾೋ]ಟ್‌?ಹೋಲ್|ಪಾಥೋಲ್/i;
 const confirmation = /^(?:(?:yes|yeah|yep|correct|confirm|that's right|that's correct|go ahead|submit|send|okay|ok|sure|haudu|sari|(?:submit|save) maadi|ಹೌದು|ಸರಿ|ಸಲ್ಲಿಸಿ|ಸಲ್ಲಿಕೆ ಮಾಡಿ|ಉಳಿಸಿ|ವರದಿ ಉಳಿಸಿ|ಸೇವ್ ಮಾಡಿ)[\s.!?,।]*)+$/iu;
@@ -26,9 +28,10 @@ const wait = /^(?:wait|hold on|one second|give me a (?:second|moment)|let me thi
 const vagueLocation = /^(?:there|here|home|(?:my|our) (?:house|home|street|place)|the road|on (?:the|my) road|somewhere|nearby|bengaluru|bangalore|bangaluru|i (?:don['’]t|do not) know|not sure|what|pardon|yes|no|okay|ok|haudu|sari|illa|beku|ide|ಗೊತ್ತಿಲ್ಲ|ಅಲ್ಲಿ|ಇಲ್ಲಿ|ರಸ್ತೆ|ಬೆಂಗಳೂರು|ಹೌದು|ಸರಿ|ಇಲ್ಲ|ಬೇಡ|(?:ನನ್ನ|ನಮ್ಮ)\s+ಮನೆ(?:ಯ|ಗೆ|ಯಿಂದ)?|(?:nanna|namma) mane(?:ya)?)$/iu;
 const greeting = /^(?:hi|hey|hello|good morning|good evening|namaste|namaskara|ನಮಸ್ಕಾರ|ಹಲೋ|ಹಾಯ್)[\s.!?,]*$/iu;
 const thanks = /^(?:thanks|thank you|ಧನ್ಯವಾದ(?:ಗಳು)?)[\s.!?,]*$/iu;
+const helpfulFeedback = /^(?:(?:thanks|thank you)[,.! ]+)?(?:that helped|i understand now|(?:that|this)(?:['’]s| is| was) (?:helpful|(?:much )?clearer)|ಈಗ ಅರ್ಥವಾಯಿತು|ಅದು ಸಹಾಯವಾಯಿತು)[\s.!?,]*$/iu;
 const question = /^(?:(?:please\s+)?(?:can|could|do|does|did|have|has|is|was|will|should) (?:you|i|it|this|that|the|my)\b|(?:what|which|where|how|when|who|why)\b)|(?:ಎಲ್ಲಿ|ಹೇಗೆ|ಯಾಕೆ|ಏನು|ಎಂದರೇನು|ಯಾರು|ಏಕೆ|ಯಾವಾಗ)\s*[?.!]*$/iu;
 const unsupportedIssue = /\b(?:garbage|rubbish|street\s*lights?|sewage|flooding|water leak)\b|ಕಸ|ಬೀದಿ ದೀಪ/iu;
-const concern = /\b(?:i(?:['’]m| am) (?:worried|scared|frustrated|confused|upset)|this is (?:frustrating|confusing)|please be patient)\b|ನನಗೆ (?:ಭಯ|ಗೊಂದಲ)|ಚಿಂತೆ ಆಗುತ್ತಿದೆ|ಬೇಸರವಾಗಿದೆ/iu;
+const concern = /\b(?:i(?:['’]m| am) (?:worried|scared|frustrated|confused|upset|not sure)|i (?:don['’]t|do not) understand|this is (?:frustrating|confusing)|please be patient)\b|ನನಗೆ (?:ಭಯ|ಗೊಂದಲ)|ಚಿಂತೆ ಆಗುತ್ತಿದೆ|ಬೇಸರವಾಗಿದೆ/iu;
 const recapRequest = /^(?:recap|summary|read (?:it|the draft) back|repeat (?:the |my )?draft|what (?:have you (?:noted|recorded|got)|did (?:i |you )(?:say|record|write down)|(?:do you|have we) (?:have|got) so far)|do you remember (?:the|my) (?:location|landmark|area))\b|(?:ಕರಡನ್ನು ಓದಿ|ಸಾರಾಂಶ ಹೇಳಿ|ಏನು ದಾಖಲಿಸಿದ್ದೀರಿ)/iu;
 const statusRequest = /^(?:(?:is|was) (?:it|my report|the report|this report) saved|(?:did|have) (?:i|you) saved? (?:it|(?:the |my )?report)|(?:what(?:['’]s| is) (?:the )?)?report status)\b|ವರದಿ ಉಳಿದಿದೆಯೇ|ವರದಿ ಉಳಿಸಿದ್ದೀರಾ/iu;
 const identityQuestion = /^(?:who am i|what(?:['’]s| ise?) my (?:name|profile)|do you remember my name|which profile (?:is active|am i using))[\s.!?]*$|^ನನ್ನ ಹೆಸರು ಏನು[\s.!?]*$/iu;
@@ -144,6 +147,10 @@ const messages = {
   thanks: {
     en: 'You’re welcome.',
     kn: 'ಸ್ವಾಗತ.',
+  },
+  feedback: {
+    en: 'I’m glad that helped. We can pick up where we left off.',
+    kn: 'ಅದು ಸಹಾಯವಾಯಿತು ಎಂದು ಸಂತೋಷ. ನಿಲ್ಲಿಸಿದಲ್ಲಿಂದ ಮುಂದುವರಿಸೋಣ.',
   },
   nextReport: {
     en: 'This report is saved. To make another, tell me about the next pothole or select Start another report.',
@@ -267,6 +274,7 @@ const toneMessages = {
     specificLandmark: { en: 'Take your time. A nearby road name, junction, or bus stop is enough.', kn: 'ಆರಾಮವಾಗಿ ಹೇಳಿ. ಹತ್ತಿರದ ರಸ್ತೆ, ಜಂಕ್ಷನ್ ಅಥವಾ ಬಸ್ ನಿಲ್ದಾಣದ ಹೆಸರು ಸಾಕು.' },
     help: { en: 'One detail at a time is fine. Start with the area. I’ll ask for the next detail when we need it.', kn: 'ಒಂದೊಂದು ವಿವರ ಕೊಟ್ಟರೆ ಸಾಕು. ಮೊದಲು ಪ್ರದೇಶದ ಹೆಸರು ಹೇಳಿ. ನಂತರ ಬೇಕಾದ ವಿವರ ಕೇಳುತ್ತೇನೆ.' },
     clarifyChange: { en: 'We can correct it. Which area, road, or landmark should I update?', kn: 'ಇದನ್ನು ಸರಿಪಡಿಸಬಹುದು. ಯಾವ ಪ್ರದೇಶ, ರಸ್ತೆ ಅಥವಾ ಗುರುತಿನ ಸ್ಥಳ ಬದಲಿಸಲಿ?' },
+    draftStatus: { en: 'It’s still a draft. Take your time reviewing the location. I’ll save it when you confirm.', kn: 'ಇದು ಇನ್ನೂ ಕರಡು. ಆರಾಮವಾಗಿ ಸ್ಥಳವನ್ನು ಪರಿಶೀಲಿಸಿ. ದೃಢಪಡಿಸಿದಾಗ ಉಳಿಸುತ್ತೇನೆ.' },
   },
   firm: {
     start: { en: 'Give me the pothole’s location in Bengaluru.', kn: 'ಬೆಂಗಳೂರಿನಲ್ಲಿ ಗುಂಡಿಯ ಸ್ಥಳವನ್ನು ಹೇಳಿ.' },
@@ -312,11 +320,21 @@ export function spokenLanguage(settings, detected = 'en') {
   return settings.language === 'auto' ? detected : settings.language;
 }
 
+export const isRetainableTone = tone => ['friendly', 'calm', 'formal', 'firm'].includes(tone);
+
+export function replyTone(state, settings) {
+  if (isRetainableTone(settings.tone)) return { tone: settings.tone, toneSource: 'preference' };
+  if (settings.warmAcknowledgment) return { tone: 'friendly', toneSource: 'acknowledgment' };
+  if (state.calmTurns > 0) return { tone: 'calm', toneSource: 'concern' };
+  if (isRetainableTone(settings.helpfulTone)) return { tone: settings.helpfulTone, toneSource: 'history' };
+  return { tone: 'neutral', toneSource: 'default' };
+}
+
 function reply(key, state, settings, context = {}) {
   const language = spokenLanguage(settings, state.detectedLanguage);
-  const tone = !settings.tone || settings.tone === 'auto' ? (state.calmTurns > 0 ? 'calm' : 'neutral') : settings.tone;
+  const { tone, toneSource } = replyTone(state, settings);
   const message = toneMessages[tone]?.[key]?.[language] || messages[key][language];
-  return { key, language, tone, text: typeof message === 'function' ? message(state.draft, settings.style, context) : message };
+  return { key, language, tone, toneSource, text: typeof message === 'function' ? message(state.draft, settings.style, context) : message };
 }
 
 export function opening(settings) {
@@ -325,10 +343,6 @@ export function opening(settings) {
 
 export function profileReply(state, settings, profileName) {
   return reply('introduce', state, settings, { profileName });
-}
-
-export function microphoneLocale(settings, detected = 'en') {
-  return spokenLanguage(settings, detected) === 'kn' ? 'kn-IN' : 'en-IN';
 }
 
 function preferenceUpdate(text) {
@@ -442,7 +456,8 @@ export function handleTurn(previous, input, settings, { uncertain = false, profi
   if (wait.test(text)) return { state, reply: reply('wait', state, settings) };
   const preference = preferenceUpdate(text);
   const requested = Object.keys(preference).length > 0;
-  const adapted = { ...settings, ...preference };
+  const feedback = helpfulFeedback.test(text);
+  const adapted = { ...settings, ...preference, warmAcknowledgment: feedback || thanks.test(text) };
   const remembered = locationHistory([...(state.locations || []), state.previousLocation, state.draft]);
   const context = {
     profileName, lastReport: reports[0], reportCount: reports.length,
@@ -510,6 +525,10 @@ export function handleTurn(previous, input, settings, { uncertain = false, profi
     if (!replacement) return respond(state.pendingField === 'area' ? 'changeArea' : 'changeLandmark');
   }
   if (thanks.test(text)) return respond('thanks');
+  if (feedback) {
+    state.calmTurns = 0;
+    return { ...respond('feedback'), helpfulTone: isRetainableTone(lastReply?.tone) ? lastReply.tone : undefined };
+  }
   if (greeting.test(text)) {
     if (state.stage === 'saved') return respond('nextReport');
     return state.draft.issue || state.draft.area || state.draft.landmark ? advance(state, adapted, preference) : respond('greeting');
@@ -559,7 +578,8 @@ export function handleTurn(previous, input, settings, { uncertain = false, profi
   if (state.stage === 'review' && issueYes.test(text) && !correction.test(text)) return respond('savePrompt');
   if (state.stage === 'review' && negative.test(text)) return { state, reply: reply('clarifyChange', state, adapted), preference };
   const includesLocation = /\b(?:near|opposite|beside|hattira|hatra)\s+/i.test(text) || /ಹತ್ತಿರ/.test(text);
-  if (requested && !isPothole && !correction.test(text) && !includesLocation) {
+  if (requested && !isPothole && !includesLocation && !field
+    && (!correction.test(text) || (settingsOnly.test(text) && !candidateArea))) {
     if (state.locationChoice) return respond('locationChoice');
     return { ...advance(state, adapted, preference), adaptation: true };
   }

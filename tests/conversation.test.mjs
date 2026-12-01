@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { defaults, handleTurn, microphoneLocale, newConversation } from '../public/conversation.mjs';
+import { defaults, handleTurn, newConversation } from '../public/conversation.mjs';
 
 const first = 'Jayanagar alli pothole ide, near the 4th Block bus stop.';
 
@@ -62,7 +62,17 @@ test('applies explicit reply length, language and pace in context', () => {
   assert.equal(short.reply.language, 'en');
   assert.ok(short.reply.text.length < draft.reply.text.length);
   assert.match(next.reply.text, /Save it\?/);
-  assert.equal(microphoneLocale({ ...defaults, language: 'kn' }), 'kn-IN');
+});
+
+test('a request to make the reply shorter preserves the corrected landmark and its history', () => {
+  const [, corrected, adapted, saved] = conversation([
+    first, 'Actually, near the metro station.', 'Please make it shorter and speak slowly in English.', 'Yes.',
+  ]);
+  assert.deepEqual(adapted.preference, { style: 'brief', pace: 'slow', language: 'en' });
+  assert.deepEqual(adapted.state.draft, corrected.state.draft);
+  assert.deepEqual(adapted.state.previousLocation, corrected.state.previousLocation);
+  assert.equal(adapted.state.corrections, corrected.state.corrections);
+  assert.equal(saved.confirmed.landmark, 'the metro station');
 });
 
 test('cancels a draft and preserves the chance to start another', () => {

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { defaults, handleTurn, newConversation } from '../public/conversation.mjs';
-import { createProfileStore, guest, maxMessages, parseIntroduction } from '../public/profile-store.mjs';
+import { createProfileStore, guest, maxMessages, parseIntroduction, parseNameAnswer } from '../public/profile-store.mjs';
 
 function memoryStorage() {
   const data = new Map();
@@ -23,9 +23,35 @@ test('identifies explicit English and Kannada introductions', () => {
   assert.equal(parseIntroduction('ನನ್ನ ಹೆಸರು ಏನು'), null);
   assert.equal(parseIntroduction('My name is <script>.'), null);
   assert.deepEqual(parseIntroduction('hay I M Pankaj'), { name: 'Pankaj', remainder: '' });
+  assert.deepEqual(parseIntroduction('Call me Asha.'), { name: 'Asha', remainder: '' });
+  assert.equal(parseIntroduction('Hi, I am confused.'), null);
   assert.deepEqual(parseIntroduction('hi my name is Pankaj I found a pathol near library in Jayanagar'), {
     name: 'Pankaj', remainder: 'I found a pathol near library in Jayanagar',
   });
+});
+
+test('accepts a short name answer without treating confirmations or report details as names', () => {
+  assert.equal(parseNameAnswer('Asha Kumar.'), 'Asha Kumar');
+  assert.equal(parseNameAnswer('It’s ಆಶಾ.'), 'ಆಶಾ');
+  for (const text of ['Yes.', 'Change the area.', 'Jayanagar.', 'Near the library.', 'Please continue.']) {
+    assert.equal(parseNameAnswer(text), '', text);
+  }
+});
+
+test('keeps numbered profiles separate, preserves legacy data, and prevents an implicit claim of an existing name', () => {
+  const storage = memoryStorage();
+  storage.setItem('street-voice.reports.v1', JSON.stringify([{ id: 'BLR-OLD', issue: 'Pothole', area: 'HSR', landmark: 'library' }]));
+  const store = createProfileStore(storage);
+  const first = store.resumeProfile();
+  assert.deepEqual(first, { id: guest.id, name: '', number: 1 });
+  const second = store.resumeProfile();
+  assert.equal(second.number, 2);
+  assert.equal(store.reports(first.id).length, 1);
+  assert.equal(store.reports(second.id).length, 0);
+  assert.equal(store.nameUnnamed(first.id, 'Asha').id, first.id);
+  assert.equal(store.nameUnnamed(second.id, 'asha'), null);
+  assert.deepEqual(createProfileStore(storage).resumeProfile(second.id), second);
+  assert.equal(createProfileStore(storage).resumeProfile().number, 3);
 });
 
 test('recovers earlier locations from a saved draft made before location history existed', () => {

@@ -1,9 +1,11 @@
+import './local-env.mjs';
 import { createServer } from 'node:http';
 import { createReadStream } from 'node:fs';
 import { stat } from 'node:fs/promises';
 import { extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { localSpeechAvailable, localSpeechStatus, transcribe } from './local-speech.mjs';
+import { handleRealtimeRoute } from './realtime-server.mjs';
+import { handleSpeakerRoute } from './speaker-id.mjs';
 
 const root = fileURLToPath(new URL('./public/', import.meta.url));
 const types = {
@@ -21,20 +23,13 @@ createServer(async (request, response) => {
   response.setHeader('Referrer-Policy', 'no-referrer');
   response.setHeader('Cache-Control', 'no-cache');
   const url = new URL(request.url, 'http://localhost');
-  if (url.pathname === '/api/transcribe' && request.method === 'POST') {
-    await transcribe(request, response, url.searchParams.get('language'));
-    return;
-  }
+  if (await handleRealtimeRoute(request, response, url)) return;
+  if (await handleSpeakerRoute(request, response, url)) return;
   if (!['GET', 'HEAD'].includes(request.method)) {
     response.writeHead(405, { Allow: 'GET, HEAD' }).end();
     return;
   }
   const path = url.pathname;
-  if (path === '/voice-config.json') {
-    response.writeHead(200, { 'Content-Type': types['.json'] });
-    response.end(request.method === 'HEAD' ? undefined : JSON.stringify({ localSpeech: localSpeechAvailable(request.headers.host) }));
-    return;
-  }
   if (path === '/healthz') {
     response.writeHead(200, { 'Content-Type': types['.json'] });
     response.end(request.method === 'HEAD' ? undefined : '{"status":"ok"}');
@@ -54,5 +49,4 @@ createServer(async (request, response) => {
   }
 }).listen(Number(process.env.PORT || 3000), process.env.HOST || '127.0.0.1', function () {
   console.log(`Street Voice is listening on http://${this.address().address}:${this.address().port}`);
-  console.log(localSpeechStatus());
 });
