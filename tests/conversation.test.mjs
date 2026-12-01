@@ -1,4 +1,20 @@
 import assert from 'node:assert/strict';
+
+test('preserves the corrected landmark when the speaker declines further details', () => {
+  const [drafted, corrected, declined, saved, repeated] = conversation([
+    'There is a pothole in Jayanagar near the bus stop.',
+    'Actually, near the metro station.',
+    'I don’t want to share any more location details.',
+    'Yes.',
+    'Yes.',
+  ]);
+  assert.notEqual(drafted.state.draft.landmark, corrected.state.draft.landmark);
+  assert.equal(declined.state.draft.landmark, corrected.state.draft.landmark);
+  assert.equal(declined.reply.key, 'confirm');
+  assert.equal(declined.confirmed, undefined);
+  assert.equal(saved.confirmed.landmark, corrected.state.draft.landmark);
+  assert.equal(repeated.confirmed, undefined);
+});
 import test from 'node:test';
 import { defaults, handleTurn, newConversation } from '../public/conversation.mjs';
 
