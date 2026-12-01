@@ -1,5 +1,7 @@
 import { readRealtimeConfig } from './local-env.mjs';
 import { readFileSync } from 'node:fs';
+import { EventEmitter } from 'node:events';
+import { Readable } from 'node:stream';
 import { transcriptionTerms } from './public/conversation.mjs';
 
 const callsEndpoint = 'https://api.openai.com/v1/realtime/calls';
@@ -40,6 +42,14 @@ function sameProductionOrigin(request, env) {
   return origin === productionOrigin || (request.method === 'GET' && !origin);
 }
 
+function samePreviewOrigin(request, env) {
+  if (env.VERCEL_ENV !== 'preview' || env.VERCEL_GIT_COMMIT_REF !== 'voice-preview') return false;
+  const allowed = [env.VERCEL_BRANCH_URL, env.VERCEL_URL].filter(Boolean);
+  const { host, origin, 'sec-fetch-site': fetchSite } = request.headers;
+  if (!allowed.includes(host) || (fetchSite && fetchSite !== 'same-origin')) return false;
+  return origin === `https://${host}` || (request.method === 'GET' && !origin);
+}
+
 async function boundedText(stream) {
   let received = 0;
   const chunks = [];
@@ -61,6 +71,7 @@ function validOffer(value) {
 
 export function createRealtimeHandler({
   apiKey: fixedKey, model: fixedModel, readConfig = readRealtimeConfig, fetcher = fetch, env = process.env,
+  allowRequest = request => sameLocalOrigin(request) || sameProductionOrigin(request, env),
 } = {}) {
   return async function handleRealtimeRoute(request, response, url) {
     const config = url.pathname === '/api/realtime/config';
@@ -73,7 +84,7 @@ export function createRealtimeHandler({
       }
       return true;
     };
-    if (!sameLocalOrigin(request) && !sameProductionOrigin(request, env)) {
+    if (!allowRequest(request)) {
       return json(403, { error: 'Realtime voice is available on the configured Street Voice site or on localhost.' });
     }
     const method = config ? 'GET' : 'POST';
@@ -166,3 +177,42 @@ export function createRealtimeHandler({
 }
 
 export const handleRealtimeRoute = createRealtimeHandler();
+
+export function createPreviewRealtimeHandler(path, options = {}) {
+  const env = options.env ?? process.env;
+  const handle = createRealtimeHandler({ ...options, allowRequest: request => samePreviewOrigin(request, env) });
+  return async function previewRealtime(request) {
+    const url = new URL(request.url);
+    if (url.pathname !== path) return new Response(null, { status: 404 });
+    const source = request.body ? Readable.fromWeb(request.body) : Readable.from([]);
+    source.method = request.method;
+    source.headers = { ...Object.fromEntries(request.headers), host: url.host };
+    const destination = new EventEmitter();
+    const headers = new Headers();
+    let status = 500;
+    let body;
+    destination.setHeader = (key, value) => headers.set(key, value);
+    destination.writeHead = (code, values = {}) => {
+      status = code;
+      for (const [key, value] of Object.entries(values)) headers.set(key, value);
+      return destination;
+    };
+    destination.end = value => {
+      body = value;
+      destination.writableFinished = true;
+    };
+    const abort = () => {
+      destination.destroyed = true;
+      destination.emit('close');
+    };
+    request.signal.addEventListener('abort', abort, { once: true });
+    try {
+      request.signal.throwIfAborted();
+      await handle(source, destination, url);
+      return new Response(body, { status, headers });
+    } finally {
+      request.signal.removeEventListener('abort', abort);
+      if (!source.destroyed) source.destroy();
+    }
+  };
+}
