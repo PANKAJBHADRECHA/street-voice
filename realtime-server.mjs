@@ -31,6 +31,15 @@ function sameLocalOrigin(request) {
     && !['cross-site', 'same-site'].includes(request.headers['sec-fetch-site']);
 }
 
+function sameProductionOrigin(request, env) {
+  if (env.VERCEL_ENV !== 'production' || env.STREET_VOICE_PUBLIC_REALTIME !== '1') return false;
+  const productionHost = env.VERCEL_PROJECT_PRODUCTION_URL;
+  const { host, origin, 'sec-fetch-site': fetchSite } = request.headers;
+  if (!productionHost || host !== productionHost || (fetchSite && fetchSite !== 'same-origin')) return false;
+  const productionOrigin = `https://${productionHost}`;
+  return origin === productionOrigin || (request.method === 'GET' && !origin);
+}
+
 async function boundedText(stream) {
   let received = 0;
   const chunks = [];
@@ -51,7 +60,7 @@ function validOffer(value) {
 }
 
 export function createRealtimeHandler({
-  apiKey: fixedKey, model: fixedModel, readConfig = readRealtimeConfig, fetcher = fetch,
+  apiKey: fixedKey, model: fixedModel, readConfig = readRealtimeConfig, fetcher = fetch, env = process.env,
 } = {}) {
   return async function handleRealtimeRoute(request, response, url) {
     const config = url.pathname === '/api/realtime/config';
@@ -64,7 +73,9 @@ export function createRealtimeHandler({
       }
       return true;
     };
-    if (!sameLocalOrigin(request)) return json(403, { error: 'Realtime voice is available from this local app.' });
+    if (!sameLocalOrigin(request) && !sameProductionOrigin(request, env)) {
+      return json(403, { error: 'Realtime voice is available on the configured Street Voice site or on localhost.' });
+    }
     const method = config ? 'GET' : 'POST';
     if (request.method !== method) {
       response.setHeader('Allow', method);
