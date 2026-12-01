@@ -22,6 +22,7 @@ const pothole = /\b(?:p[ao]t\s*h{1,2}ole?s?|gundi(?:galu)?|hole(?:s)? (?:in|on) 
 const confirmation = /^(?:(?:yes|yeah|yep|correct|confirm|that's right|that's correct|go ahead|submit|send|okay|ok|sure|haudu|sari|(?:submit|save) maadi|ಹೌದು|ಸರಿ|ಸಲ್ಲಿಸಿ|ಸಲ್ಲಿಕೆ ಮಾಡಿ|ಉಳಿಸಿ|ವರದಿ ಉಳಿಸಿ|ಸೇವ್ ಮಾಡಿ)[\s.!?,।]*)+$/iu;
 const correction = /\b(?:actually|instead|i meant|make (?:it|that)|change (?:it |that )?to|correction|no[, ]|illa|alla)\b|ಅಲ್ಲ|ಬದಲಿಸಿ/i;
 const negative = /^(?:no|nope|cancel|don['’]t send|illa|beda|ಬೇಡ|ಇಲ್ಲ|ರದ್ದು)\s*[.!?]*$/iu;
+const locationDeclined = /^(?:(?:no[, ]+)?i (?:don['’]t want to|do not want to|would rather not|prefer not to|can['’]t|cannot|won['’]t) (?:say|share|provide|give)(?: (?:you|any|more|further|the|my|location|details?|information|address|landmark|road)){0,8}|(?:that(?:['’]s| is) )?all i (?:know|can share)|no (?:more|other|further) (?:details?|information)|ಹೆಚ್ಚಿನ ಮಾಹಿತಿ ನೀಡಲು ಸಾಧ್ಯವಿಲ್ಲ)[\s.!?,]*$/iu;
 const cancel = /^(?:cancel(?: (?:the |my |this )?(?:report|draft))?|discard(?: (?:the |my |this )?(?:report|draft))?|start over|ರದ್ದು|ರದ್ದು ಮಾಡಿ|ಮತ್ತೆ ಪ್ರಾರಂಭಿಸಿ|cancel maadi)\s*[.!?]*$/iu;
 const noise = /^(?:\[noise\]|\[inaudible\]|\[unclear\]|\.{2,}|um+|uh+|hmm+)$/i;
 const wait = /^(?:wait|hold on|one second|give me a (?:second|moment)|let me think|pause(?: listening)?|ondu nimisha|ಒಂದು ನಿಮಿಷ)\s*[.!?]*$/i;
@@ -515,6 +516,11 @@ export function handleTurn(previous, input, settings, { uncertain = false, profi
   }
   if (state.locationChoice && confirmation.test(text)) return respond('locationChoice');
   if (state.locationChoice && negative.test(text)) {
+    state.locationChoice = null;
+    return advance(state, adapted, preference);
+  }
+  if (state.draft.issue && state.stage !== 'saved' && locationDeclined.test(text)) {
+    state.pendingField = '';
     state.locationChoice = null;
     return advance(state, adapted, preference);
   }
